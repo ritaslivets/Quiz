@@ -36,6 +36,7 @@ class QuizViewController: UIViewController {
     
     private let questionLabel: UILabel = {
         let label = UILabel()
+        label.numberOfLines = 0
         label.font = .systemFont(ofSize: 24, weight: .bold)
         label.textColor = .black
         return label
@@ -43,6 +44,7 @@ class QuizViewController: UIViewController {
     
     private let additionLabel: UILabel = {
         let label = UILabel()
+        label.numberOfLines = 0
         label.font = .systemFont(ofSize: 16, weight: .medium)
         label.textColor = .systemGray
         return label
@@ -88,12 +90,12 @@ class QuizViewController: UIViewController {
     }()
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Поехали!"
-       
         questions = information.allQuestions
-     setupUI()
+        setupUI()
+        setupActions()
+        nextQuestion()
     }
-    
+    var correctAswersCount = 0
     private func setupUI() {
         view.backgroundColor = UIColor(named: "BackgroundColor")
         view.addSubview(numOfQuestionLabel)
@@ -103,6 +105,7 @@ class QuizViewController: UIViewController {
         view.addSubview(answearButton2)
         view.addSubview(answearButton3)
         view.addSubview(answearButton4)
+        answearButtons = [answearButton1, answearButton2, answearButton3, answearButton4]
         numOfQuestionLabel.snp.makeConstraints { make in
             make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(20)
             make.leading.trailing.equalToSuperview().inset(20)}
@@ -131,11 +134,65 @@ class QuizViewController: UIViewController {
     }
     private func  choseAnswer(selectedIndex: Int) {
         let currentQuestion = questions[currentIndex]
-        //stop here 
+        let isCorrect = (selectedIndex == currentQuestion.correctAnswear)
+        let selectedButtton = answearButtons[selectedIndex]
+        let correctbutton = answearButtons[currentQuestion.correctAnswear]
+        if isCorrect {
+            correctAswersCount += 1
+            selectedButtton.backgroundColor = .systemGreen
+        } else {
+            selectedButtton.backgroundColor = .systemRed
+            correctbutton.backgroundColor = .systemGreen
+        }
+        for button in answearButtons {
+            button.isEnabled = false
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            [weak self] in
+            guard let self = self else { return}
+            self.currentIndex += 1
+            self.nextQuestion()
+            for button in self.answearButtons {
+                button.backgroundColor = .systemBlue
+                button.isEnabled = true
+            }
+        }
     }
     private func setupActions() {
         answearButton1.addAction(UIAction { [weak self] _ in self?.choseAnswer(selectedIndex: 0 )},for: .touchUpInside)
+        answearButton2.addAction(UIAction { [weak self] _ in self?.choseAnswer(selectedIndex: 1 )},for: .touchUpInside)
+        answearButton3.addAction(UIAction { [weak self] _ in self?.choseAnswer(selectedIndex: 2 )},for: .touchUpInside)
+        answearButton4.addAction(UIAction { [weak self] _ in self?.choseAnswer(selectedIndex: 3 )},for: .touchUpInside)
     }
     
-}
+    func nextQuestion() {
+        guard currentIndex < questions.count else {
+            let resultVC = resultViewController(correctAnswersCount: correctAswersCount,
+                totalQuestionsCount: questions.count       
+            )
+            resultVC.modalPresentationStyle = .fullScreen
+            present(resultVC, animated: true)
+            return
+        }
+        
+    
+        let question = questions[currentIndex]
+        numOfQuestionLabel.text = "Вопрос \(currentIndex + 1) из \(questions.count)"
+        questionLabel.text = question.text
+        additionLabel.text = question.additionalText ?? ""
+        additionLabel.isHidden = question.additionalText == nil
+        for(index, button) in answearButtons.enumerated() {
+            if index < question.answers.count {
+                button.setTitle(question.answers[index], for: .normal)
+                button.isHidden = false
+                button.backgroundColor = .systemBlue
+                button.isEnabled = true
+            } else {
+                button.isHidden = true
+            }
+        }
+    }
+
+    }
+
 
